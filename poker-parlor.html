@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Poker Roadtrip RPG — Enterable Poker Parlor</title>
+<style>
+  :root {
+    --gb-darkest: #18241d;
+    --gb-dark:    #446854;
+    --gb-light:   #9bc4a8;
+    --gb-bg:      #e4f2d8;
+    --felt:       #153d28;
+    --paper:      #f4ecd8;
+    --gold:       #e3a83b;
+    --crimson:    #b83227;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #121614; color: var(--paper);
+    font-family: 'Courier New', monospace;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 18px; gap: 14px;
+  }
+  .top-hud {
+    width: 100%; max-width: 960px;
+    background: #1c2420; border: 2px solid #3c4d43; border-radius: 8px;
+    padding: 10px 16px; display: flex; flex-wrap: wrap;
+    justify-content: space-between; gap: 10px; font-weight: bold; font-size: 13px;
+  }
+  .gold { color: var(--gold); }
+  .layout {
+    width: 100%; max-width: 960px;
+    display: grid; grid-template-columns: 440px 1fr; gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 880px) { .layout { grid-template-columns: 1fr; justify-items: center; } }
+
+  .gb-case {
+    background: #88946e; padding: 14px; border-radius: 10px 10px 30px 10px;
+    border: 3px solid #2b3325; box-shadow: 0 10px 24px rgba(0,0,0,0.55);
+    width: 440px; max-width: 100%;
+  }
+  canvas#overworld {
+    display: block; width: 100%; height: auto; aspect-ratio: 160 / 144;
+    image-rendering: pixelated; border: 3px solid var(--gb-darkest);
+    background: var(--gb-bg);
+  }
+  .gb-dialog {
+    margin-top: 8px; min-height: 70px;
+    background: #f5f9ea; color: var(--gb-darkest);
+    border: 3px solid var(--gb-darkest); padding: 9px 12px;
+    font-size: 12px; font-weight: bold; line-height: 1.4;
+    white-space: pre-line;
+  }
+  .gb-help {
+    margin-top: 6px; font-size: 11px; color: #eef3e2; text-align: center;
+  }
+
+  .side-panel {
+    background: radial-gradient(circle at top, #1d4d34, var(--felt));
+    border: 3px solid #385c48; border-radius: 10px;
+    padding: 16px; min-height: 380px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .panel-title {
+    font-size: 15px; font-weight: 900; color: var(--gold);
+    border-bottom: 1px solid rgba(244,236,216,0.2); padding-bottom: 8px; margin-bottom: 10px;
+  }
+  .panel-text {
+    font-size: 13px; line-height: 1.45; white-space: pre-line; margin-bottom: 10px;
+  }
+  .table-stats {
+    display: flex; flex-wrap: wrap; gap: 14px;
+    background: rgba(10, 18, 13, 0.55); border: 1px solid rgba(244,236,216,0.18);
+    border-radius: 6px; padding: 8px 12px; font-size: 12px; font-weight: bold;
+    margin-bottom: 8px;
+  }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  button.btn {
+    background: var(--gold); color: #161816; border: none; border-radius: 5px;
+    padding: 8px 12px; font-family: inherit; font-weight: 900; font-size: 12px;
+    cursor: pointer;
+  }
+  button.btn:hover { filter: brightness(1.08); }
+  button.btn.sec { background: var(--paper); color: #161816; }
+
+  .hand-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  .card-el {
+    width: 62px; height: 88px; background: var(--paper); color: #181818;
+    border: 2px solid #181818; border-radius: 6px; padding: 5px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    font-weight: 900; cursor: pointer; user-select: none;
+    transition: transform 0.12s ease;
+  }
+  .card-el:hover { transform: translateY(-3px); }
+  .card-el.red { color: var(--crimson); }
+  .card-el.sel { transform: translateY(-7px); border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+  .card-el .pip { text-align: center; font-size: 22px; line-height: 1; }
+  .card-el .tag { font-size: 9px; text-align: center; color: #554218; }
+
+  .bingo-5x5 {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; max-width: 270px;
+  }
+  .bcell {
+    background: #477836; color: #f6f4e8; border: 1px solid #26421d;
+    border-radius: 4px; padding: 7px 3px; font-size: 11px; font-weight: 900;
+    cursor: pointer; text-align: center;
+  }
+  .bcell:hover { background: #5a9445; }
+  .bcell.drop { background: #6e421f; border-color: var(--gold); }
+</style>
+</head>
+<body>
+
+<div class="top-hud">
+  <div id="hud-town">TOWN: Heartland Fairgrounds</div>
+  <div>CASH: <span class="gold" id="hud-cash">$220</span></div>
+  <div>CHARMS: <span class="gold" id="hud-charms">None</span></div>
+  <div>BADGES: <span class="gold" id="hud-badges">0 / 2</span></div>
+</div>
+
+<div class="layout">
+  <div class="gb-case">
+    <canvas id="overworld" width="160" height="144"></canvas>
+    <div class="gb-dialog" id="gb-dialog">Walk to the bottom-right POKE-GYM door (or press SPACE) and step inside to play poker!</div>
+    <div class="gb-help">[WASD/Arrows] Move &nbsp;|&nbsp; [SPACE/ENTER] Talk/Enter &nbsp;|&nbsp; North/South = Highway</div>
+  </div>
+
+  <div class="side-panel" id="side-panel">
+    <div>
+      <div class="panel-title" id="panel-title">POKER PARLOR</div>
+      <div class="panel-text" id="panel-text"></div>
+      <div id="panel-custom"></div>
+    </div>
+    <div class="btn-row" id="panel-buttons"></div>
+  </div>
+</div>
+
+<script>
+const TILE = 16;
+const canvas = document.getElementById("overworld");
+const ctx = canvas.getContext("2d");
+
+const PAL = {
+  bg:      "#e6f2d8",
+  light:   "#9cc4a8",
+  mid:     "#4a7664",
+  dark:    "#18241e",
+  pasture: "#c2dfae",
+  cap:     "#dc8c3e",
+  feltTile:"#376b54",
+  table:   "#234737",
+  mat:     "#d8a448"
+};
+
+// Solid tiles in outdoor & indoor maps:
+// T=Tree, H=Roof, W=Wall, S=Sign, F=Fence, ~=Water, B=Indoor Wall, K=Poker Table
+const SOLID = new Set(["T", "H", "W", "S", "F", "~", "B", "K"]);
+
+// Indoor Poker Parlor map (16x14):
+// B = Wood/Brick Wall, . = Parlor Floor, K = Felt Poker Table, E = Exit Rug (bottom center)
+const PARLOR_MAP = [
+  "BBBBBBBBBBBBBBBB",
+  "B..............B",
+  "B..KKKK..KKKK..B",
+  "B..............B",
+  "B..............B",
+  "B....KKKKKK....B",
+  "B..............B",
+  "B..............B",
+  "B..KKKK..KKKK..B",
+  "B..............B",
+  "B..............B",
+  "B..............B",
+  "B......EE......B",
+  "BBBBBBBBBBBBBBBB"
+];
+
+const TOWNS = {
+  heartland: {
+    name: "Heartland Fairgrounds",
+    badge: "Harvest Badge",
+    bossName: "Barn Boss Miller",
+    rule: "Rusted Iron: Face cards (J, Q, K) give 0 pip bonus.",
+    clue: "Stablehand tips: 'Miller hates face cards. Pair up low numbers or hit a straight.'",
+    map: [
+      "TTTTTT..TTTTTTTT",
+      "T..............T",
+      "T..HHH....HHH..T",
+      "T..WWW....WWW..T",
+      "T.SWDW...SWDW..T",
+      "T..............T",
+      "T........HHHHH.T",
+      "T..FFFF..WWWWW.T",
+      "T..PPPP..WWDWW.T",
+      "T..PPPP........T",
+      "T........FFFFS.T",
+      "T..~~~~........T",
+      "T..~~~~........T",
+      "TTTT..TTTTTTTTTT"
+    ],
+    doors: {
+      "3,4":  () => openCardShop(),
+      "10,4": () => scoutBoss(),
+      "11,8": () => enterParlor()
+    },
+    signs: {
+      "2,4":   "SIGN: [Card & Charm Shop] — Buy a Lucky Horseshoe.",
+      "9,4":   "SIGN: [Fairground Saloon] — Step in to scout Barn Boss Miller.",
+      "13,10": "SIGN: [South Pasture] — Cow Pie Bingo! Walk to the fence to bet."
+    },
+    fences: {
+      "4,7": () => openCowBingo(),
+      "5,7": () => openCowBingo(),
+      "6,7": () => openCowBingo()
+    },
+    npcs: [
+      { x: 3, y: 6, msg: "HUSTLER: 'Walk into the big building at 11,8 to play inside the Poker Parlor!'" },
+      { x: 8, y: 11, msg: "BOOKIE: 'Cow Pie Bingo pays 6x on an exact 5x5 square!'" }
+    ],
+    parlorNPCs: [
+      { x: 7, y: 4, msg: "BARN BOSS MILLER: 'Welcome to the Parlor. Sit at any green table to play a hand!'" }
+    ]
+  },
+  riverboat: {
+    name: "Riverboat Docks",
+    badge: "Paddlewheel Badge",
+    bossName: "Captain Vance",
+    rule: "High Water: Pairs score double chips.",
+    clue: "Deckhand whispers: 'Vance rides pair chains hard. Watch your pot size.'",
+    map: [
+      "TTTTTT..TTTTTTTT",
+      "T..............T",
+      "T..HHH....HHH..T",
+      "T..WWW....WWW..T",
+      "T.SWDW...SWDW..T",
+      "T..............T",
+      "T........HHHHH.T",
+      "T..FFFF..WWWWW.T",
+      "T..PPPP..WWDWW.T",
+      "T..PPPP........T",
+      "T........FFFFS.T",
+      "T..~~~~~~......T",
+      "T..~~~~~~......T",
+      "TTTT..TTTTTTTTTT"
+    ],
+    doors: {
+      "3,4":  () => openCardShop(),
+      "10,4": () => scoutBoss(),
+      "11,8": () => enterParlor()
+    },
+    signs: {
+      "2,4":   "SIGN: [Dockside Dealer] — Tune your deck & charms before boarding.",
+      "9,4":   "SIGN: [Stern Lounge] — Talk to the crew for Captain Vance intel.",
+      "13,10": "SIGN: [Levee Pen] — Side bets open at the fence."
+    },
+    fences: {
+      "4,7": () => openCowBingo(),
+      "5,7": () => openCowBingo()
+    },
+    npcs: [
+      { x: 6, y: 5, msg: "RIVER RAT: 'Step inside the hall to play Captain Vance's parlor tables.'" }
+    ],
+    parlorNPCs: [
+      { x: 7, y: 4, msg: "CAPTAIN VANCE: 'Riverboat rules apply inside. Pairs hit extra hard here.'" }
+    ]
+  }
+};
+
+const state = {
+  cash: 220,
+  townId: "heartland",
+  inParlor: false,
+  badges: new Set(),
+  charms: [],
+  scouted: {},
+  player: { x: 7, y: 5, dir: "down" },
+  mode: "casual",
+  hand: [],
+  bossHand: [],
+  selected: new Set(),
+  pot: 40,
+  drawnThisHand: false
+};
+
+function setGBDialog(text) {
+  document.getElementById("gb-dialog").textContent = text;
+}
+
+function updateHUD() {
+  const t = TOWNS[state.townId];
+  const locLabel = state.inParlor ? `${t.name} — Poker Parlor` : t.name;
+  document.getElementById("hud-town").textContent = `LOC: ${locLabel}`;
+  document.getElementById("hud-cash").textContent = `$${state.cash}`;
+  document.getElementById("hud-charms").textContent = state.charms.length ? state.charms.join(", ") : "None";
+  document.getElementById("hud-badges").textContent = `${state.badges.size} / 2`;
+}
+
+function setSidePanel(title, text, customHTML, buttons) {
+  document.getElementById("panel-title").textContent = title;
+  document.getElementById("panel-text").textContent = text;
+  document.getElementById("panel-custom").innerHTML = customHTML || "";
+  const box = document.getElementById("panel-buttons");
+  box.innerHTML = "";
+  (buttons || []).forEach(b => {
+    const btn = document.createElement("button");
+    btn.className = `btn ${b.sec ? "sec" : ""}`;
+    btn.textContent = b.label;
+    btn.onclick = b.fn;
+    box.appendChild(btn);
+  });
+}
+
+function drawTile(x, y, ch) {
+  const px = x * TILE, py = y * TILE;
+  ctx.fillStyle = state.inParlor ? PAL.feltTile : PAL.bg;
+  ctx.fillRect(px, py, TILE, TILE);
+
+  if (ch === "T") {
+    ctx.fillStyle = PAL.mid;
+    ctx.fillRect(px + 2, py + 2, 12, 12);
+    ctx.fillStyle = PAL.light;
+    ctx.fillRect(px + 3, py + 2, 10, 7);
+    ctx.strokeStyle = PAL.dark;
+    ctx.strokeRect(px + 2.5, py + 1.5, 11, 12);
+  } else if (ch === "H") {
+    ctx.fillStyle = PAL.light;
+    ctx.fillRect(px, py + 2, TILE, TILE - 2);
+    ctx.fillStyle = PAL.mid;
+    ctx.fillRect(px, py + 12, TILE, 4);
+    ctx.fillStyle = PAL.dark;
+    ctx.fillRect(px, py + 2, TILE, 2);
+  } else if (ch === "W" || ch === "B") {
+    ctx.fillStyle = ch === "B" ? "#2d3b32" : "#f4f8ee";
+    ctx.fillRect(px, py, TILE, TILE);
+    ctx.strokeStyle = PAL.dark;
+    ctx.strokeRect(px + 0.5, py + 0.5, TILE - 1, TILE - 1);
+    if (ch === "W") {
+      ctx.fillStyle = PAL.mid;
+      ctx.fillRect(px + 3, py + 4, 4, 4);
+      ctx.fillRect(px + 9, py + 4, 4, 4);
+    }
+  } else if (ch === "K") {
+    // Indoor Poker Table
+    ctx.fillStyle = PAL.table;
+    ctx.fillRect(px + 1, py + 3, TILE - 2, TILE - 6);
+    ctx.strokeStyle = PAL.mat;
+    ctx.strokeRect(px + 1.5, py + 3.5, TILE - 3, TILE - 7);
+  } else if (ch === "E") {
+    // Exit Mat
+    ctx.fillStyle = PAL.mat;
+    ctx.fillRect(px + 1, py + 2, TILE - 2, TILE - 4);
+    ctx.fillStyle = PAL.dark;
+    ctx.fillRect(px + 4, py + 6, 8, 4);
+  } else if (ch === "D") {
+    ctx.fillStyle = "#f4f8ee";
+    ctx.fillRect(px, py, TILE, TILE);
+    ctx.fillStyle = PAL.dark;
+    ctx.fillRect(px + 4, py + 3, 8, 13);
+    ctx.fillStyle = PAL.light;
+    ctx.fillRect(px + 5, py + 4, 6, 11);
+  } else if (ch === "S") {
+    ctx.fillStyle = PAL.dark;
+    ctx.fillRect(px + 7, py + 9, 2, 6);
+    ctx.fillStyle = PAL.light;
+    ctx.fillRect(px + 3, py + 3, 10, 7);
+    ctx.strokeStyle = PAL.dark;
+    ctx.strokeRect(px + 3.5, py + 3.5, 9, 6);
+  } else if (ch === "F") {
+    ctx.fillStyle = PAL.dark;
+    ctx.fillRect(px + 2, py + 4, 3, 10);
+    ctx.fillRect(px + 11, py + 4, 3, 10);
+    ctx.fillStyle = PAL.mid;
+    ctx.fillRect(px + 1, py + 6, 14, 2);
+  } else if (ch === "P") {
+    ctx.fillStyle = PAL.pasture;
+    ctx.fillRect(px, py, TILE, TILE);
+    ctx.fillStyle = PAL.mid;
+    ctx.fillRect(px + 3, py + 4, 2, 3);
+    ctx.fillRect(px + 10, py + 10, 2, 3);
+  } else if (ch === "~") {
+    ctx.fillStyle = PAL.light;
+    ctx.fillRect(px, py, TILE, TILE);
+    ctx.fillStyle = PAL.mid;
+    ctx.fillRect(px + 2, py + 4, 5, 2);
+    ctx.fillRect(px + 9, py + 11, 5, 2);
+  }
+}
+
+function drawChar(x, y, isPlayer) {
+  const px = x * TILE, py = y * TILE;
+  ctx.fillStyle = PAL.mid;
+  ctx.fillRect(px + 4, py + 13, 8, 2);
+  ctx.fillStyle = isPlayer ? PAL.dark : PAL.mid;
+  ctx.fillRect(px + 4, py + 7, 8, 6);
+  ctx.fillStyle = "#f9faf2";
+  ctx.fillRect(px + 4, py + 2, 8, 6);
+  ctx.fillStyle = isPlayer ? PAL.cap : PAL.dark;
+  ctx.fillRect(px + 3, py + 1, 10, 3);
+  ctx.fillStyle = PAL.dark;
+  ctx.fillRect(px + 5, py + 5, 2, 2);
+  ctx.fillRect(px + 9, py + 5, 2, 2);
+}
+
+function currentMap() {
+  return state.inParlor ? PARLOR_MAP : TOWNS[state.townId].map;
+}
+
+function currentNPCs() {
+  const t = TOWNS[state.townId];
+  return state.inParlor ? (t.parlorNPCs || []) : (t.npcs || []);
+}
+
+function renderOverworld() {
+  const map = currentMap();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (let y = 0; y < map.length; y++) {
+    for (let x = 0; x < map[y].length; x++) {
+      drawTile(x, y, map[y][x]);
+    }
+  }
+  currentNPCs().forEach(n => drawChar(n.x, n.y, false));
+  drawChar(state.player.x, state.player.y, true);
+  updateHUD();
+}
+
+function enterParlor() {
+  state.inParlor = true;
+  state.player = { x: 7, y: 11, dir: "up" };
+  setGBDialog("Entered the POKER PARLOR! Walk up to a green felt table and press SPACE to play, or step on the bottom mat to exit.");
+  renderOverworld();
+  startPokerHand("boss");
+}
+
+function exitParlor() {
+  state.inParlor = false;
+  state.player = { x: 11, y: 9, dir: "down" };
+  setGBDialog(`Stepped back outside into ${TOWNS[state.townId].name}.`);
+  renderOverworld();
+  showTownLobby();
+}
+
+function interact() {
+  const off = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[state.player.dir];
+  const tx = state.player.x + off[0], ty = state.player.y + off[1];
+  const key = `${tx},${ty}`;
+  const map = currentMap();
+
+  const npc = currentNPCs().find(n => n.x === tx && n.y === ty);
+  if (npc) return setGBDialog(npc.msg);
+
+  if (state.inParlor) {
+    if (map[ty] && map[ty][tx] === "K") {
+      return startPokerHand("boss");
+    }
+    if (map[ty] && map[ty][tx] === "E") {
+      return exitParlor();
+    }
+    return;
+  }
+
+  const t = TOWNS[state.townId];
+  if (t.signs && t.signs[key]) return setGBDialog(t.signs[key]);
+  if (t.fences && t.fences[key]) return t.fences[key]();
+  if (t.doors && t.doors[key]) return t.doors[key]();
+}
+
+function movePlayer(dx, dy, dir) {
+  state.player.dir = dir;
+  const map = currentMap();
+  const nx = state.player.x + dx, ny = state.player.y + dy;
+
+  if (!state.inParlor && (ny < 0 || ny >= map.length)) {
+    state.player.y = ny < 0 ? 1 : map.length - 2;
+    renderOverworld();
+    return openHighwayMap();
+  }
+  if (ny < 0 || ny >= map.length || nx < 0 || nx >= map[0].length) return renderOverworld();
+
+  const ch = map[ny][nx];
+  if (SOLID.has(ch)) return renderOverworld();
+  if (currentNPCs().some(n => n.x === nx && n.y === ny)) return renderOverworld();
+
+  state.player.x = nx;
+  state.player.y = ny;
+
+  if (state.inParlor && ch === "E") {
+    return exitParlor();
+  }
+
+  if (!state.inParlor) {
+    const t = TOWNS[state.townId];
+    const stepKey = `${nx},${ny}`;
+    if (t.doors && t.doors[stepKey]) {
+      renderOverworld();
+      return t.doors[stepKey]();
+    }
+  }
+  renderOverworld();
+}
+
+window.addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if (k === "arrowup" || k === "w") movePlayer(0, -1, "up");
+  else if (k === "arrowdown" || k === "s") movePlayer(0, 1, "down");
+  else if (k === "arrowleft" || k === "a") movePlayer(-1, 0, "left");
+  else if (k === "arrowright" || k === "d") movePlayer(1, 0, "right");
+  else if (k === " " || k === "enter") { e.preventDefault(); interact(); }
+});
+
+function showTownLobby() {
+  const t = TOWNS[state.townId];
+  setSidePanel(
+    t.name.toUpperCase(),
+    `Boss: ${t.bossName}\nRule: ${t.rule}\n\nWalk to the Poker Parlor door (11,8) on the map to step inside and play, or use the quick buttons below.`,
+    "",
+    [
+      { label: "Enter Poker Parlor", fn: enterParlor },
+      { label: "Cow Pie Bingo ($20)", fn: openCowBingo },
+      { label: "Highway Map ($25)", sec: true, fn: openHighwayMap }
+    ]
+  );
+}
+
+function openHighwayMap() {
+  setSidePanel(
+    "HIGHWAY ROUTE MAP ($25 Gas)",
+    "Pick your next stop along the road trip.",
+    "",
+    [
+      { label: "Drive: Heartland Fairgrounds", fn: () => driveTo("heartland") },
+      { label: "Drive: Riverboat Docks", fn: () => driveTo("riverboat") },
+      { label: "Stay in Town", sec: true, fn: showTownLobby }
+    ]
+  );
+}
+
+function driveTo(destId) {
+  if (destId === state.townId) return showTownLobby();
+  if (state.cash < 25) return setGBDialog("Not enough cash ($25) for gas!");
+  state.cash -= 25;
+  state.townId = destId;
+  state.inParlor = false;
+  state.player = { x: 7, y: 5, dir: "down" };
+  setGBDialog(`Arrived at ${TOWNS[destId].name}!`);
+  renderOverworld();
+  showTownLobby();
+}
+
+function scoutBoss() {
+  const t = TOWNS[state.townId];
+  state.scouted[state.townId] = true;
+  setGBDialog(t.clue);
+  setSidePanel(
+    `SCOUTING — ${t.bossName}`,
+    `${t.clue}\n\nActive Gym Rule: ${t.rule}`,
+    "",
+    [
+      { label: "Enter Poker Parlor", fn: enterParlor },
+      { label: "Back to Town", sec: true, fn: showTownLobby }
+    ]
+  );
+}
+
+function openCardShop() {
+  setSidePanel(
+    "CARD & CHARM SHOP",
+    "Grab a charm to boost your poker hands inside the Parlor.",
+    "",
+    [
+      {
+        label: "Buy Lucky Horseshoe (+40 on Pairs) — $60",
+        fn: () => {
+          if (state.cash < 60) return setGBDialog("Need $60 for Lucky Horseshoe.");
+          if (state.charms.includes("Lucky Horseshoe")) return setGBDialog("Already carrying Lucky Horseshoe.");
+          state.cash -= 60;
+          state.charms.push("Lucky Horseshoe");
+          updateHUD();
+          setGBDialog("Equipped LUCKY HORSESHOE!");
+        }
+      },
+      { label: "Back to Town", sec: true, fn: showTownLobby }
+    ]
+  );
+}
+
+function openCowBingo() {
+  if (state.cash < 20) return setGBDialog("Need $20 to bet on Cow Pie Bingo.");
+  let cells = `<div class="bingo-5x5">`;
+  for (let i = 0; i < 25; i++) {
+    const code = `${String.fromCharCode(65 + Math.floor(i / 5))}${(i % 5) + 1}`;
+    cells += `<button class="bcell" id="bc-${i}" onclick="placeBingo(${i},'${code}')">${code}</button>`;
+  }
+  cells += `</div>`;
+  setSidePanel(
+    "COW PIE BINGO ($20 Bet -> $120 Win)",
+    "Pick a pasture square on the 5x5 grid.",
+    cells,
+    [{ label: "Back to Town", sec: true, fn: showTownLobby }]
+  );
+}
+
+function placeBingo(idx, code) {
+  if (state.cash < 20) return setGBDialog("Need $20 to bet.");
+  state.cash -= 20;
+  const drop = Math.floor(Math.random() * 25);
+  const dropCode = `${String.fromCharCode(65 + Math.floor(drop / 5))}${(drop % 5) + 1}`;
+  const el = document.getElementById(`bc-${drop}`);
+  if (el) el.classList.add("drop");
+  let msg = `Picked ${code}. Drop landed on ${dropCode}. `;
+  if (idx === drop) {
+    state.cash += 120;
+    msg += "DIRECT HIT! +$120!";
+  } else {
+    msg += "Missed that drop.";
+  }
+  updateHUD();
+  setGBDialog(msg);
+}
+
+function dealDeck(count) {
+  const suits = ["♠", "♥", "♦", "♣"];
+  const ranks = ["2","3","4","5","6","7","8","9","10","J","Q","K","A"];
+  const deck = [];
+  suits.forEach((s, si) => ranks.forEach((r, ri) => deck.push({ s, r, val: ri + 2, red: si === 1 || si === 2 })));
+  return deck.sort(() => Math.random() - 0.5).slice(0, count);
+}
+
+function evaluateHand(cards, townId) {
+  const counts = {};
+  cards.forEach(c => counts[c.val] = (counts[c.val] || 0) + 1);
+  const freqs = Object.values(counts).sort((a, b) => b - a);
+  const top = freqs[0] || 1;
+  const pips = cards.reduce((sum, c) => sum + ((townId === "heartland" && c.val >= 11 && c.val <= 13) ? 0 : c.val), 0);
+
+  let label = "High Card";
+  let pts = 10 + pips;
+  if (top >= 4) { label = "Four of a Kind"; pts += 150; }
+  else if (top === 3 && freqs[1] === 2) { label = "Full House"; pts += 110; }
+  else if (top === 3) { label = "Three of a Kind"; pts += 70; }
+  else if (top === 2 && freqs[1] === 2) {
+    label = "Two Pair";
+    pts += (townId === "riverboat" ? 90 : 55) + (state.charms.includes("Lucky Horseshoe") ? 40 : 0);
+  } else if (top === 2) {
+    label = "One Pair";
+    pts += (townId === "riverboat" ? 60 : 30) + (state.charms.includes("Lucky Horseshoe") ? 40 : 0);
+  }
+  return { label, pts };
+}
+
+function startPokerHand(mode) {
+  state.mode = mode || state.mode;
+  const ante = 20;
+  if (state.cash < ante) {
+    setGBDialog("Not enough cash ($20 ante). Step outside to earn more!");
+    return exitParlor();
+  }
+  state.cash -= ante;
+  state.pot = ante * 2;
+  const dealt = dealDeck(10);
+  state.hand = dealt.slice(0, 5);
+  state.bossHand = dealt.slice(5, 10);
+  state.selected.clear();
+  state.drawnThisHand = false;
+  updateHUD();
+  renderPokerTable("Click cards to mark for swap, then Draw or Showdown.", false);
+}
+
+function renderPokerTable(statusText, showBoss) {
+  const t = TOWNS[state.townId];
+  const oppName = t.bossName;
+  const pEval = evaluateHand(state.hand, state.townId);
+
+  const statsHTML = `
+    <div class="table-stats">
+      <span>POT: <span class="gold">$${state.pot}</span></span>
+      <span>HAND: <span class="gold">${pEval.label} (${pEval.pts})</span></span>
+      <span>RULE: ${t.rule}</span>
+    </div>
+  `;
+
+  let cardsHTML = `<div class="hand-grid">`;
+  state.hand.forEach((c, i) => {
+    const sel = state.selected.has(i) ? "sel" : "";
+    const red = c.red ? "red" : "";
+    cardsHTML += `<div class="card-el ${red} ${sel}" onclick="toggleSelect(${i})"><div>${c.r}${c.s}</div><div class="pip">${c.s}</div><div class="tag">${sel ? "SWAP" : ""}</div></div>`;
+  });
+  cardsHTML += `</div>`;
+
+  let bossHTML = "";
+  if (showBoss) {
+    const bEval = evaluateHand(state.bossHand, state.townId);
+    bossHTML = `<div class="panel-text"><strong>${oppName}:</strong> ${state.bossHand.map(c => c.r + c.s).join(" ")} — <strong>${bEval.label} (${bEval.pts})</strong></div>`;
+  }
+
+  const buttons = [];
+  if (!showBoss) {
+    if (!state.drawnThisHand) {
+      buttons.push({ label: `Draw (${state.selected.size} cards)`, fn: drawSelectedCards });
+    }
+    buttons.push({ label: "Bet +$20 & Showdown", fn: () => resolvePokerShowdown(20) });
+    buttons.push({ label: "Check / Showdown", sec: true, fn: () => resolvePokerShowdown(0) });
+    buttons.push({ label: "Exit Parlor", sec: true, fn: exitParlor });
+  } else {
+    buttons.push({ label: "Deal Next Hand", fn: () => startPokerHand(state.mode) });
+    buttons.push({ label: "Exit Parlor", sec: true, fn: exitParlor });
+  }
+
+  setSidePanel(
+    `POKER PARLOR — ${t.bossName.toUpperCase()}`,
+    statusText,
+    statsHTML + cardsHTML + bossHTML,
+    buttons
+  );
+}
+
+function toggleSelect(i) {
+  if (state.drawnThisHand) return;
+  state.selected.has(i) ? state.selected.delete(i) : state.selected.add(i);
+  renderPokerTable("Select cards to replace, then Draw or Showdown.", false);
+}
+
+function drawSelectedCards() {
+  if (state.drawnThisHand) return;
+  const fresh = dealDeck(state.selected.size);
+  let k = 0;
+  state.selected.forEach(idx => {
+    state.hand[idx] = fresh[k++];
+  });
+  state.selected.clear();
+  state.drawnThisHand = true;
+  renderPokerTable("Cards drawn! Bet +$20 or Check to showdown.", false);
+}
+
+function resolvePokerShowdown(extraBet) {
+  if (extraBet > 0) {
+    if (state.cash < extraBet) {
+      return setGBDialog(`Not enough cash to bet +$${extraBet}.`);
+    }
+    state.cash -= extraBet;
+    state.pot += extraBet * 2;
+  }
+
+  const t = TOWNS[state.townId];
+  const pEval = evaluateHand(state.hand, state.townId);
+  const bEval = evaluateHand(state.bossHand, state.townId);
+
+  let outcome = "";
+  if (pEval.pts >= bEval.pts) {
+    state.cash += state.pot;
+    outcome = `You win $${state.pot} with ${pEval.label}!`;
+    if (state.mode === "boss") {
+      state.badges.add(t.badge);
+      outcome += ` Earned the ${t.badge}!`;
+    }
+  } else {
+    outcome = `${t.bossName} takes the $${state.pot} pot with ${bEval.label}.`;
+  }
+
+  updateHUD();
+  setGBDialog(outcome);
+  renderPokerTable(outcome, true);
+}
+
+renderOverworld();
+showTownLobby();
+</script>
+</body>
+</html>
