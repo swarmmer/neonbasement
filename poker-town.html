@@ -1,8 +1,17 @@
+Copy and paste this complete, self-contained code to replace the entire contents of `Poker-town.html`.
+
+It combines everything into one clean file:
+
+* **Scrolling 24×20 Overworld Map:** The camera smoothly follows your character as you walk around Heartland Fairgrounds or Riverboat Docks (`WASD` or Arrow Keys).
+* **Enterable Poker Parlor:** Walk down-right to the big Parlor building door (`17,14`) and step onto it (or press **Space/Enter**) to walk inside, play 5-Card Draw at the green felt tables, and step onto the bottom exit mat to return outside.
+* **Side Activities & Highway Travel:** Includes Cow Pie Bingo, Card & Charm Shop, Boss Scouting, and the Highway Route Map.
+
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Poker Roadtrip RPG — Town &amp; Table Prototype</title>
+<title>Poker Roadtrip RPG — Poker-town.html</title>
 <style>
   :root {
     --gb-darkest: #18241d;
@@ -22,23 +31,23 @@
     padding: 18px; gap: 14px;
   }
   .top-hud {
-    width: 100%; max-width: 940px;
+    width: 100%; max-width: 960px;
     background: #1c2420; border: 2px solid #3c4d43; border-radius: 8px;
     padding: 10px 16px; display: flex; flex-wrap: wrap;
     justify-content: space-between; gap: 10px; font-weight: bold; font-size: 13px;
   }
   .gold { color: var(--gold); }
   .layout {
-    width: 100%; max-width: 940px;
-    display: grid; grid-template-columns: 480px 1fr; gap: 16px;
+    width: 100%; max-width: 960px;
+    display: grid; grid-template-columns: 440px 1fr; gap: 16px;
     align-items: start;
   }
-  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; justify-items: center; } }
+  @media (max-width: 880px) { .layout { grid-template-columns: 1fr; justify-items: center; } }
 
   .gb-case {
     background: #88946e; padding: 14px; border-radius: 10px 10px 30px 10px;
     border: 3px solid #2b3325; box-shadow: 0 10px 24px rgba(0,0,0,0.55);
-    width: 480px; max-width: 100%;
+    width: 440px; max-width: 100%;
   }
   canvas#overworld {
     display: block; width: 100%; height: auto; aspect-ratio: 160 / 144;
@@ -46,10 +55,10 @@
     background: var(--gb-bg);
   }
   .gb-dialog {
-    margin-top: 8px; min-height: 76px;
+    margin-top: 8px; min-height: 70px;
     background: #f5f9ea; color: var(--gb-darkest);
     border: 3px solid var(--gb-darkest); padding: 9px 12px;
-    font-size: 13px; font-weight: bold; line-height: 1.4;
+    font-size: 12px; font-weight: bold; line-height: 1.4;
     white-space: pre-line;
   }
   .gb-help {
@@ -59,7 +68,7 @@
   .side-panel {
     background: radial-gradient(circle at top, #1d4d34, var(--felt));
     border: 3px solid #385c48; border-radius: 10px;
-    padding: 16px; min-height: 360px;
+    padding: 16px; min-height: 380px;
     display: flex; flex-direction: column; justify-content: space-between;
   }
   .panel-title {
@@ -67,7 +76,13 @@
     border-bottom: 1px solid rgba(244,236,216,0.2); padding-bottom: 8px; margin-bottom: 10px;
   }
   .panel-text {
-    font-size: 13px; line-height: 1.45; white-space: pre-line; margin-bottom: 12px;
+    font-size: 13px; line-height: 1.45; white-space: pre-line; margin-bottom: 10px;
+  }
+  .table-stats {
+    display: flex; flex-wrap: wrap; gap: 14px;
+    background: rgba(10, 18, 13, 0.55); border: 1px solid rgba(244,236,216,0.18);
+    border-radius: 6px; padding: 8px 12px; font-size: 12px; font-weight: bold;
+    margin-bottom: 8px;
   }
   .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   button.btn {
@@ -80,13 +95,15 @@
 
   .hand-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
   .card-el {
-    width: 60px; height: 86px; background: var(--paper); color: #181818;
+    width: 62px; height: 88px; background: var(--paper); color: #181818;
     border: 2px solid #181818; border-radius: 6px; padding: 5px;
     display: flex; flex-direction: column; justify-content: space-between;
     font-weight: 900; cursor: pointer; user-select: none;
+    transition: transform 0.12s ease;
   }
+  .card-el:hover { transform: translateY(-3px); }
   .card-el.red { color: var(--crimson); }
-  .card-el.sel { transform: translateY(-6px); border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+  .card-el.sel { transform: translateY(-7px); border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
   .card-el .pip { text-align: center; font-size: 22px; line-height: 1; }
   .card-el .tag { font-size: 9px; text-align: center; color: #554218; }
 
@@ -105,7 +122,7 @@
 <body>
 
 <div class="top-hud">
-  <div id="hud-town">TOWN: Heartland Fairgrounds</div>
+  <div id="hud-town">LOC: Heartland Fairgrounds</div>
   <div>CASH: <span class="gold" id="hud-cash">$220</span></div>
   <div>CHARMS: <span class="gold" id="hud-charms">None</span></div>
   <div>BADGES: <span class="gold" id="hud-badges">0 / 2</span></div>
@@ -114,38 +131,103 @@
 <div class="layout">
   <div class="gb-case">
     <canvas id="overworld" width="160" height="144"></canvas>
-    <div class="gb-dialog" id="gb-dialog">Welcome to HEARTLAND FAIRGROUNDS. Walk with WASD/Arrows and press SPACE to talk, read signs, or enter doors.</div>
-    <div class="gb-help">[WASD/Arrows] Move &nbsp;|&nbsp; [SPACE/ENTER] Interact &nbsp;|&nbsp; Walk to North/South edge for Highway Map</div>
+    <div class="gb-dialog" id="gb-dialog">Walk around town with WASD/Arrows—the map scrolls with you! Head southeast to the Poker Parlor door and step inside to play.</div>
+    <div class="gb-help">[WASD/Arrows] Move &amp; Scroll &nbsp;|&nbsp; [SPACE/ENTER] Talk / Enter Door</div>
   </div>
 
   <div class="side-panel" id="side-panel">
     <div>
-      <div class="panel-title" id="panel-title">ROADTRIP TABLE &amp; EVENT VIEW</div>
-      <div class="panel-text" id="panel-text">Explore the town on the left to trigger Poker Gyms, Cow Pie Bingo, the Card Shop, or Scout clues—or click "Highway Map" below to travel.</div>
+      <div class="panel-title" id="panel-title">POKER PARLOR</div>
+      <div class="panel-text" id="panel-text"></div>
       <div id="panel-custom"></div>
     </div>
-    <div class="btn-row" id="panel-buttons">
-      <button class="btn sec" onclick="openHighwayMap()">Highway Map ($25 Drive)</button>
-      <button class="btn" onclick="openCowBingo()">Quick Cow Pie Bingo</button>
-    </div>
+    <div class="btn-row" id="panel-buttons"></div>
   </div>
 </div>
 
 <script>
 const TILE = 16;
+const VIEW_W = 160;
+const VIEW_H = 144;
 const canvas = document.getElementById("overworld");
 const ctx = canvas.getContext("2d");
 
 const PAL = {
-  bg:     "#e6f2d8",
-  light:  "#9cc4a8",
-  mid:    "#4a7664",
-  dark:   "#18241e",
-  pasture:"#c2dfae",
-  cap:    "#dc8c3e"
+  bg:       "#e6f2d8",
+  light:    "#9cc4a8",
+  mid:      "#4a7664",
+  dark:     "#18241e",
+  pasture:  "#c2dfae",
+  cap:      "#dc8c3e",
+  feltTile: "#376b54",
+  table:    "#234737",
+  mat:      "#d8a448"
 };
 
-const SOLID = new Set(["T", "H", "W", "S", "F", "~"]);
+const SOLID = new Set(["T", "H", "W", "S", "F", "~", "B", "K"]);
+
+const HEARTLAND_MAP = [
+  "TTTTTTTTTT..TTTTTTTTTTTT",
+  "T......................T",
+  "T..HHH....HHH..........T",
+  "T..WWW....WWW..........T",
+  "T.SWDW...SWDW..........T",
+  "T......................T",
+  "T......................T",
+  "T..FFFF................T",
+  "T..PPPP................T",
+  "T..PPPP................T",
+  "T......................T",
+  "T......................T",
+  "T..............HHHHH...T",
+  "T..............WWWWW...T",
+  "T..............WWDWW...T",
+  "T..............FFFFS...T",
+  "T..~~~~~~..............T",
+  "T..~~~~~~..............T",
+  "T......................T",
+  "TTTTTTTTTT..TTTTTTTTTTTT"
+];
+
+const RIVERBOAT_MAP = [
+  "TTTTTTTTTT..TTTTTTTTTTTT",
+  "T......................T",
+  "T..HHH....HHH..........T",
+  "T..WWW....WWW..........T",
+  "T.SWDW...SWDW..........T",
+  "T......................T",
+  "T......................T",
+  "T..FFFF................T",
+  "T..PPPP................T",
+  "T..PPPP................T",
+  "T......................T",
+  "T......................T",
+  "T..............HHHHH...T",
+  "T..............WWWWW...T",
+  "T..............WWDWW...T",
+  "T..............FFFFS...T",
+  "T..~~~~~~~~............T",
+  "T..~~~~~~~~............T",
+  "T......................T",
+  "TTTTTTTTTT..TTTTTTTTTTTT"
+];
+
+const PARLOR_MAP = [
+  "BBBBBBBBBBBBBBBB",
+  "B..............B",
+  "B..KKKK..KKKK..B",
+  "B..............B",
+  "B..............B",
+  "B....KKKKKK....B",
+  "B..............B",
+  "B..............B",
+  "B..KKKK..KKKK..B",
+  "B..............B",
+  "B..............B",
+  "B..............B",
+  "B......EE......B",
+  "BBBBBBBBBBBBBBBB"
+];
 
 const TOWNS = {
   heartland: {
@@ -154,31 +236,17 @@ const TOWNS = {
     bossName: "Barn Boss Miller",
     rule: "Rusted Iron: Face cards (J, Q, K) give 0 pip bonus.",
     clue: "Stablehand tips: 'Miller hates face cards. Pair up low numbers or hit a straight.'",
-    map: [
-      "TTTTTT..TTTTTTTT",
-      "T..............T",
-      "T..HHH....HHH..T",
-      "T..WWW....WWW..T",
-      "T.SWDW...SWDW..T",
-      "T..............T",
-      "T........HHHHH.T",
-      "T..FFFF..WWWWW.T",
-      "T..PPPP..WWDWW.T",
-      "T..PPPP........T",
-      "T........FFFFS.T",
-      "T..~~~~........T",
-      "T..~~~~........T",
-      "TTTT..TTTTTTTTTT"
-    ],
+    parlorExit: { x: 17, y: 15 },
+    map: HEARTLAND_MAP,
     doors: {
-      "3,4":  () => openCardShop(),
-      "10,4": () => scoutBoss(),
-      "11,8": () => startBossDuel()
+      "3,4":   () => openCardShop(),
+      "10,4":  () => scoutBoss(),
+      "17,14": () => enterParlor()
     },
     signs: {
-      "2,4":   "SIGN: [Card & Charm Shop] — Buy a Lucky Horseshoe or Foil 7.",
+      "2,4":   "SIGN: [Card & Charm Shop] — Buy a Lucky Horseshoe.",
       "9,4":   "SIGN: [Fairground Saloon] — Step in to scout Barn Boss Miller.",
-      "13,10": "SIGN: [South Pasture] — Cow Pie Bingo! Walk to the fence to bet."
+      "19,15": "SIGN: [Poker Parlor] — Step into the door at (17,14) to play!"
     },
     fences: {
       "4,7": () => openCowBingo(),
@@ -186,8 +254,11 @@ const TOWNS = {
       "6,7": () => openCowBingo()
     },
     npcs: [
-      { x: 3, y: 6, msg: "HUSTLER: 'I blew my bankroll trying to bluff Miller with a King-high.'" },
-      { x: 8, y: 11, msg: "BOOKIE: 'Cow Pie Bingo pays 6x on an exact 5x5 square!'" }
+      { x: 5,  y: 6,  msg: "HUSTLER: 'Walk southeast to the big building at (17,14) to enter the Poker Parlor!'" },
+      { x: 12, y: 11, msg: "BOOKIE: 'Cow Pie Bingo pays 6x on an exact 5x5 square!'" }
+    ],
+    parlorNPCs: [
+      { x: 7, y: 4, msg: "BARN BOSS MILLER: 'Welcome to the Parlor. Walk up to any green table and press SPACE!'" }
     ]
   },
   riverboat: {
@@ -196,38 +267,27 @@ const TOWNS = {
     bossName: "Captain Vance",
     rule: "High Water: Pairs score double chips.",
     clue: "Deckhand whispers: 'Vance rides pair chains hard. Watch your pot size.'",
-    map: [
-      "TTTTTT..TTTTTTTT",
-      "T..............T",
-      "T..HHH....HHH..T",
-      "T..WWW....WWW..T",
-      "T.SWDW...SWDW..T",
-      "T..............T",
-      "T........HHHHH.T",
-      "T..FFFF..WWWWW.T",
-      "T..PPPP..WWDWW.T",
-      "T..PPPP........T",
-      "T........FFFFS.T",
-      "T..~~~~~~......T",
-      "T..~~~~~~......T",
-      "TTTT..TTTTTTTTTT"
-    ],
+    parlorExit: { x: 17, y: 15 },
+    map: RIVERBOAT_MAP,
     doors: {
-      "3,4":  () => openCardShop(),
-      "10,4": () => scoutBoss(),
-      "11,8": () => startBossDuel()
+      "3,4":   () => openCardShop(),
+      "10,4":  () => scoutBoss(),
+      "17,14": () => enterParlor()
     },
     signs: {
       "2,4":   "SIGN: [Dockside Dealer] — Tune your deck & charms before boarding.",
       "9,4":   "SIGN: [Stern Lounge] — Talk to the crew for Captain Vance intel.",
-      "13,10": "SIGN: [Levee Pen] — Side bets open at the fence."
+      "19,15": "SIGN: [Riverboat Parlor] — Step into the door at (17,14) to play!"
     },
     fences: {
       "4,7": () => openCowBingo(),
       "5,7": () => openCowBingo()
     },
     npcs: [
-      { x: 6, y: 5, msg: "RIVER RAT: 'Captain Vance never folds a pair on the riverboat.'" }
+      { x: 11, y: 8, msg: "RIVER RAT: 'Captain Vance's parlor is southeast at (17,14).'" }
+    ],
+    parlorNPCs: [
+      { x: 7, y: 4, msg: "CAPTAIN VANCE: 'Riverboat rules apply inside. Pairs hit extra hard here.'" }
     ]
   }
 };
@@ -235,12 +295,18 @@ const TOWNS = {
 const state = {
   cash: 220,
   townId: "heartland",
+  inParlor: false,
   badges: new Set(),
   charms: [],
   scouted: {},
   player: { x: 7, y: 5, dir: "down" },
+  cam: { x: 0, y: 0 },
+  mode: "boss",
   hand: [],
-  selected: new Set()
+  bossHand: [],
+  selected: new Set(),
+  pot: 40,
+  drawnThisHand: false
 };
 
 function setGBDialog(text) {
@@ -249,7 +315,8 @@ function setGBDialog(text) {
 
 function updateHUD() {
   const t = TOWNS[state.townId];
-  document.getElementById("hud-town").textContent = `TOWN: ${t.name}`;
+  const locLabel = state.inParlor ? `${t.name} — Poker Parlor` : t.name;
+  document.getElementById("hud-town").textContent = `LOC: ${locLabel}`;
   document.getElementById("hud-cash").textContent = `$${state.cash}`;
   document.getElementById("hud-charms").textContent = state.charms.length ? state.charms.join(", ") : "None";
   document.getElementById("hud-badges").textContent = `${state.badges.size} / 2`;
@@ -270,9 +337,32 @@ function setSidePanel(title, text, customHTML, buttons) {
   });
 }
 
+function currentMap() {
+  return state.inParlor ? PARLOR_MAP : TOWNS[state.townId].map;
+}
+
+function currentNPCs() {
+  const t = TOWNS[state.townId];
+  return state.inParlor ? (t.parlorNPCs || []) : (t.npcs || []);
+}
+
+function updateCamera(map) {
+  const mapPxW = map[0].length * TILE;
+  const mapPxH = map.length * TILE;
+  const targetX = state.player.x * TILE + TILE / 2 - VIEW_W / 2;
+  const targetY = state.player.y * TILE + TILE / 2 - VIEW_H / 2;
+  const maxX = Math.max(0, mapPxW - VIEW_W);
+  const maxY = Math.max(0, mapPxH - VIEW_H);
+  state.cam.x = Math.max(0, Math.min(maxX, targetX));
+  state.cam.y = Math.max(0, Math.min(maxY, targetY));
+}
+
 function drawTile(x, y, ch) {
-  const px = x * TILE, py = y * TILE;
-  ctx.fillStyle = PAL.bg;
+  const px = x * TILE - state.cam.x;
+  const py = y * TILE - state.cam.y;
+  if (px + TILE < 0 || py + TILE < 0 || px > VIEW_W || py > VIEW_H) return;
+
+  ctx.fillStyle = state.inParlor ? PAL.feltTile : PAL.bg;
   ctx.fillRect(px, py, TILE, TILE);
 
   if (ch === "T") {
@@ -289,14 +379,26 @@ function drawTile(x, y, ch) {
     ctx.fillRect(px, py + 12, TILE, 4);
     ctx.fillStyle = PAL.dark;
     ctx.fillRect(px, py + 2, TILE, 2);
-  } else if (ch === "W") {
-    ctx.fillStyle = "#f4f8ee";
+  } else if (ch === "W" || ch === "B") {
+    ctx.fillStyle = ch === "B" ? "#2d3b32" : "#f4f8ee";
     ctx.fillRect(px, py, TILE, TILE);
     ctx.strokeStyle = PAL.dark;
     ctx.strokeRect(px + 0.5, py + 0.5, TILE - 1, TILE - 1);
-    ctx.fillStyle = PAL.mid;
-    ctx.fillRect(px + 3, py + 4, 4, 4);
-    ctx.fillRect(px + 9, py + 4, 4, 4);
+    if (ch === "W") {
+      ctx.fillStyle = PAL.mid;
+      ctx.fillRect(px + 3, py + 4, 4, 4);
+      ctx.fillRect(px + 9, py + 4, 4, 4);
+    }
+  } else if (ch === "K") {
+    ctx.fillStyle = PAL.table;
+    ctx.fillRect(px + 1, py + 3, TILE - 2, TILE - 6);
+    ctx.strokeStyle = PAL.mat;
+    ctx.strokeRect(px + 1.5, py + 3.5, TILE - 3, TILE - 7);
+  } else if (ch === "E") {
+    ctx.fillStyle = PAL.mat;
+    ctx.fillRect(px + 1, py + 2, TILE - 2, TILE - 4);
+    ctx.fillStyle = PAL.dark;
+    ctx.fillRect(px + 4, py + 6, 8, 4);
   } else if (ch === "D") {
     ctx.fillStyle = "#f4f8ee";
     ctx.fillRect(px, py, TILE, TILE);
@@ -333,7 +435,8 @@ function drawTile(x, y, ch) {
 }
 
 function drawChar(x, y, isPlayer) {
-  const px = x * TILE, py = y * TILE;
+  const px = x * TILE - state.cam.x;
+  const py = y * TILE - state.cam.y;
   ctx.fillStyle = PAL.mid;
   ctx.fillRect(px + 4, py + 13, 8, 2);
   ctx.fillStyle = isPlayer ? PAL.dark : PAL.mid;
@@ -348,26 +451,52 @@ function drawChar(x, y, isPlayer) {
 }
 
 function renderOverworld() {
-  const t = TOWNS[state.townId];
+  const map = currentMap();
+  updateCamera(map);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  for (let y = 0; y < t.map.length; y++) {
-    for (let x = 0; x < t.map[y].length; x++) {
-      drawTile(x, y, t.map[y][x]);
+  for (let y = 0; y < map.length; y++) {
+    for (let x = 0; x < map[y].length; x++) {
+      drawTile(x, y, map[y][x]);
     }
   }
-  (t.npcs || []).forEach(n => drawChar(n.x, n.y, false));
+  currentNPCs().forEach(n => drawChar(n.x, n.y, false));
   drawChar(state.player.x, state.player.y, true);
   updateHUD();
 }
 
+function enterParlor() {
+  state.inParlor = true;
+  state.player = { x: 7, y: 11, dir: "up" };
+  setGBDialog("Entered the POKER PARLOR! Walk up to any green table and press SPACE to play, or step on the bottom mat to exit.");
+  renderOverworld();
+  startPokerHand("boss");
+}
+
+function exitParlor() {
+  const exitPos = TOWNS[state.townId].parlorExit;
+  state.inParlor = false;
+  state.player = { x: exitPos.x, y: exitPos.y, dir: "down" };
+  setGBDialog(`Stepped back outside into ${TOWNS[state.townId].name}.`);
+  renderOverworld();
+  showTownLobby();
+}
+
 function interact() {
-  const t = TOWNS[state.townId];
   const off = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[state.player.dir];
   const tx = state.player.x + off[0], ty = state.player.y + off[1];
   const key = `${tx},${ty}`;
+  const map = currentMap();
 
-  const npc = (t.npcs || []).find(n => n.x === tx && n.y === ty);
+  const npc = currentNPCs().find(n => n.x === tx && n.y === ty);
   if (npc) return setGBDialog(npc.msg);
+
+  if (state.inParlor) {
+    if (map[ty] && map[ty][tx] === "K") return startPokerHand("boss");
+    if (map[ty] && map[ty][tx] === "E") return exitParlor();
+    return;
+  }
+
+  const t = TOWNS[state.townId];
   if (t.signs && t.signs[key]) return setGBDialog(t.signs[key]);
   if (t.fences && t.fences[key]) return t.fences[key]();
   if (t.doors && t.doors[key]) return t.doors[key]();
@@ -375,59 +504,82 @@ function interact() {
 
 function movePlayer(dx, dy, dir) {
   state.player.dir = dir;
-  const t = TOWNS[state.townId];
+  const map = currentMap();
   const nx = state.player.x + dx, ny = state.player.y + dy;
 
-  if (ny < 0 || ny >= t.map.length) {
-    state.player.y = ny < 0 ? 1 : t.map.length - 2;
+  if (!state.inParlor && (ny < 0 || ny >= map.length)) {
+    state.player.y = ny < 0 ? 1 : map.length - 2;
     renderOverworld();
     return openHighwayMap();
   }
-  if (nx < 0 || nx >= t.map[0].length) return renderOverworld();
+  if (ny < 0 || ny >= map.length || nx < 0 || nx >= map[0].length) return renderOverworld();
 
-  const ch = t.map[ny][nx];
+  const ch = map[ny][nx];
   if (SOLID.has(ch)) return renderOverworld();
-  if ((t.npcs || []).some(n => n.x === nx && n.y === ny)) return renderOverworld();
+  if (currentNPCs().some(n => n.x === nx && n.y === ny)) return renderOverworld();
 
   state.player.x = nx;
   state.player.y = ny;
 
-  const stepKey = `${nx},${ny}`;
-  if (t.doors && t.doors[stepKey]) t.doors[stepKey]();
+  if (state.inParlor && ch === "E") return exitParlor();
+
+  if (!state.inParlor) {
+    const t = TOWNS[state.townId];
+    const stepKey = `${nx},${ny}`;
+    if (t.doors && t.doors[stepKey]) {
+      renderOverworld();
+      return t.doors[stepKey]();
+    }
+  }
   renderOverworld();
 }
 
 window.addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
-  if (k === "arrowup" || k === "w") movePlayer(0, -1, "up");
-  else if (k === "arrowdown" || k === "s") movePlayer(0, 1, "down");
-  else if (k === "arrowleft" || k === "a") movePlayer(-1, 0, "left");
-  else if (k === "arrowright" || k === "d") movePlayer(1, 0, "right");
+  if (k === "arrowup" || k === "w") { e.preventDefault(); movePlayer(0, -1, "up"); }
+  else if (k === "arrowdown" || k === "s") { e.preventDefault(); movePlayer(0, 1, "down"); }
+  else if (k === "arrowleft" || k === "a") { e.preventDefault(); movePlayer(-1, 0, "left"); }
+  else if (k === "arrowright" || k === "d") { e.preventDefault(); movePlayer(1, 0, "right"); }
   else if (k === " " || k === "enter") { e.preventDefault(); interact(); }
 });
+
+function showTownLobby() {
+  const t = TOWNS[state.townId];
+  setSidePanel(
+    t.name.toUpperCase(),
+    `Boss: ${t.bossName}\nRule: ${t.rule}\n\nWalk southeast to the Poker Parlor door (17,14) on the map to step inside and play, or use the buttons below.`,
+    "",
+    [
+      { label: "Enter Poker Parlor", fn: enterParlor },
+      { label: "Cow Pie Bingo ($20)", fn: openCowBingo },
+      { label: "Highway Map ($25)", sec: true, fn: openHighwayMap }
+    ]
+  );
+}
 
 function openHighwayMap() {
   setSidePanel(
     "HIGHWAY ROUTE MAP ($25 Gas)",
-    "Pick your next stop along the road trip. Each town has its own Poker Gym Boss, house rule, and side action.",
+    "Pick your next stop along the road trip.",
     "",
     [
       { label: "Drive: Heartland Fairgrounds", fn: () => driveTo("heartland") },
       { label: "Drive: Riverboat Docks", fn: () => driveTo("riverboat") },
-      { label: "Stay in Town", sec: true, fn: resetPanel }
+      { label: "Stay in Town", sec: true, fn: showTownLobby }
     ]
   );
 }
 
 function driveTo(destId) {
-  if (destId === state.townId) return resetPanel();
+  if (destId === state.townId) return showTownLobby();
   if (state.cash < 25) return setGBDialog("Not enough cash ($25) for gas!");
   state.cash -= 25;
   state.townId = destId;
+  state.inParlor = false;
   state.player = { x: 7, y: 5, dir: "down" };
   setGBDialog(`Arrived at ${TOWNS[destId].name}!`);
-  resetPanel();
   renderOverworld();
+  showTownLobby();
 }
 
 function scoutBoss() {
@@ -439,8 +591,8 @@ function scoutBoss() {
     `${t.clue}\n\nActive Gym Rule: ${t.rule}`,
     "",
     [
-      { label: "Challenge Boss ($40)", fn: startBossDuel },
-      { label: "Back to Town", sec: true, fn: resetPanel }
+      { label: "Enter Poker Parlor", fn: enterParlor },
+      { label: "Back to Town", sec: true, fn: showTownLobby }
     ]
   );
 }
@@ -448,7 +600,7 @@ function scoutBoss() {
 function openCardShop() {
   setSidePanel(
     "CARD & CHARM SHOP",
-    "Grab a charm to bend hand scoring in your favor.",
+    "Grab a charm to boost your poker hands inside the Parlor.",
     "",
     [
       {
@@ -462,7 +614,7 @@ function openCardShop() {
           setGBDialog("Equipped LUCKY HORSESHOE!");
         }
       },
-      { label: "Leave Shop", sec: true, fn: resetPanel }
+      { label: "Back to Town", sec: true, fn: showTownLobby }
     ]
   );
 }
@@ -477,9 +629,9 @@ function openCowBingo() {
   cells += `</div>`;
   setSidePanel(
     "COW PIE BINGO ($20 Bet -> $120 Win)",
-    "Pick a pasture square on the 5x5 grid. If the drop hits your square, you win $120!",
+    "Pick a pasture square on the 5x5 grid.",
     cells,
-    [{ label: "Walk Away", sec: true, fn: resetPanel }]
+    [{ label: "Back to Town", sec: true, fn: showTownLobby }]
   );
 }
 
@@ -501,105 +653,154 @@ function placeBingo(idx, code) {
   setGBDialog(msg);
 }
 
-function deal5() {
+function dealDeck(count) {
   const suits = ["♠", "♥", "♦", "♣"];
   const ranks = ["2","3","4","5","6","7","8","9","10","J","Q","K","A"];
   const deck = [];
   suits.forEach((s, si) => ranks.forEach((r, ri) => deck.push({ s, r, val: ri + 2, red: si === 1 || si === 2 })));
-  return deck.sort(() => Math.random() - 0.5).slice(0, 5);
+  return deck.sort(() => Math.random() - 0.5).slice(0, count);
 }
 
-function scorePoker(cards, townId) {
+function evaluateHand(cards, townId) {
   const counts = {};
   cards.forEach(c => counts[c.val] = (counts[c.val] || 0) + 1);
-  const top = Math.max(...Object.values(counts));
+  const freqs = Object.values(counts).sort((a, b) => b - a);
+  const top = freqs[0] || 1;
   const pips = cards.reduce((sum, c) => sum + ((townId === "heartland" && c.val >= 11 && c.val <= 13) ? 0 : c.val), 0);
+
+  let label = "High Card";
   let pts = 10 + pips;
-  if (top >= 3) pts += 70;
-  else if (top === 2) {
-    pts += (townId === "riverboat" ? 60 : 30);
-    if (state.charms.includes("Lucky Horseshoe")) pts += 40;
+  if (top >= 4) { label = "Four of a Kind"; pts += 150; }
+  else if (top === 3 && freqs[1] === 2) { label = "Full House"; pts += 110; }
+  else if (top === 3) { label = "Three of a Kind"; pts += 70; }
+  else if (top === 2 && freqs[1] === 2) {
+    label = "Two Pair";
+    pts += (townId === "riverboat" ? 90 : 55) + (state.charms.includes("Lucky Horseshoe") ? 40 : 0);
+  } else if (top === 2) {
+    label = "One Pair";
+    pts += (townId === "riverboat" ? 60 : 30) + (state.charms.includes("Lucky Horseshoe") ? 40 : 0);
   }
-  return pts;
+  return { label, pts };
 }
 
-function startBossDuel() {
-  if (state.cash < 40) return setGBDialog("Need $40 buy-in for the Boss match.");
-  state.cash -= 40;
-  state.hand = deal5();
+function startPokerHand(mode) {
+  state.mode = mode || state.mode;
+  const ante = 20;
+  if (state.cash < ante) {
+    setGBDialog("Not enough cash ($20 ante). Step outside to earn more!");
+    return exitParlor();
+  }
+  state.cash -= ante;
+  state.pot = ante * 2;
+  const dealt = dealDeck(10);
+  state.hand = dealt.slice(0, 5);
+  state.bossHand = dealt.slice(5, 10);
   state.selected.clear();
+  state.drawnThisHand = false;
   updateHUD();
-  renderDuelHand("Select up to 3 cards to swap, then call Showdown.");
+  renderPokerTable("Click cards to mark for swap, then Draw or Showdown.", false);
 }
 
-function renderDuelHand(statusMsg) {
+function renderPokerTable(statusText, showBoss) {
   const t = TOWNS[state.townId];
-  let html = `<div class="hand-grid">`;
+  const oppName = t.bossName;
+  const pEval = evaluateHand(state.hand, state.townId);
+
+  const statsHTML = `
+    <div class="table-stats">
+      <span>POT: <span class="gold">$${state.pot}</span></span>
+      <span>HAND: <span class="gold">${pEval.label} (${pEval.pts})</span></span>
+      <span>RULE: ${t.rule}</span>
+    </div>
+  `;
+
+  let cardsHTML = `<div class="hand-grid">`;
   state.hand.forEach((c, i) => {
     const sel = state.selected.has(i) ? "sel" : "";
     const red = c.red ? "red" : "";
-    html += `<div class="card-el ${red} ${sel}" onclick="toggleCard(${i})"><div>${c.r}${c.s}</div><div class="pip">${c.s}</div><div class="tag">${c.r}${c.s}</div></div>`;
+    cardsHTML += `<div class="card-el ${red} ${sel}" onclick="toggleSelect(${i})"><div>${c.r}${c.s}</div><div class="pip">${c.s}</div><div class="tag">${sel ? "SWAP" : ""}</div></div>`;
   });
-  html += `</div>`;
-  setSidePanel(
-    `POKER GYM — ${t.bossName}`,
-    `Rule: ${t.rule}\n${statusMsg}`,
-    html,
-    [
-      { label: "Swap & Showdown", fn: finishDuel },
-      { label: "Fold", sec: true, fn: resetPanel }
-    ]
-  );
-}
+  cardsHTML += `</div>`;
 
-function toggleCard(i) {
-  if (state.selected.size >= 3 && !state.selected.has(i)) return;
-  state.selected.has(i) ? state.selected.delete(i) : state.selected.add(i);
-  renderDuelHand("Click cards to toggle swap.");
-}
-
-function finishDuel() {
-  const extra = deal5();
-  state.selected.forEach((idx, k) => { state.hand[idx] = extra[k]; });
-  state.selected.clear();
-  const pPts = scorePoker(state.hand, state.townId);
-  const bPts = scorePoker(deal5(), state.townId);
-  const t = TOWNS[state.townId];
-  let res = `You: ${pPts} pts vs ${t.bossName}: ${bPts} pts.\n`;
-  if (pPts >= bPts) {
-    state.cash += 90;
-    state.badges.add(t.badge);
-    res += `WIN! You earned +$90 and the ${t.badge}!`;
-  } else {
-    res += `${t.bossName} took the pot.`;
+  let bossHTML = "";
+  if (showBoss) {
+    const bEval = evaluateHand(state.bossHand, state.townId);
+    bossHTML = `<div class="panel-text"><strong>${oppName}:</strong> ${state.bossHand.map(c => c.r + c.s).join(" ")} — <strong>${bEval.label} (${bEval.pts})</strong></div>`;
   }
-  updateHUD();
-  setGBDialog(res);
+
+  const buttons = [];
+  if (!showBoss) {
+    if (!state.drawnThisHand) {
+      buttons.push({ label: `Draw (${state.selected.size} cards)`, fn: drawSelectedCards });
+    }
+    buttons.push({ label: "Bet +$20 & Showdown", fn: () => resolvePokerShowdown(20) });
+    buttons.push({ label: "Check / Showdown", sec: true, fn: () => resolvePokerShowdown(0) });
+    buttons.push({ label: "Exit Parlor", sec: true, fn: exitParlor });
+  } else {
+    buttons.push({ label: "Deal Next Hand", fn: () => startPokerHand(state.mode) });
+    buttons.push({ label: "Exit Parlor", sec: true, fn: exitParlor });
+  }
+
   setSidePanel(
-    `SHOWDOWN RESULT`,
-    res,
-    "",
-    [{ label: "Back to Town", fn: resetPanel }]
+    `POKER PARLOR — ${t.bossName.toUpperCase()}`,
+    statusText,
+    statsHTML + cardsHTML + bossHTML,
+    buttons
   );
 }
 
-function resetPanel() {
+function toggleSelect(i) {
+  if (state.drawnThisHand) return;
+  state.selected.has(i) ? state.selected.delete(i) : state.selected.add(i);
+  renderPokerTable("Select cards to replace, then Draw or Showdown.", false);
+}
+
+function drawSelectedCards() {
+  if (state.drawnThisHand) return;
+  const fresh = dealDeck(state.selected.size);
+  let k = 0;
+  state.selected.forEach(idx => {
+    state.hand[idx] = fresh[k++];
+  });
+  state.selected.clear();
+  state.drawnThisHand = true;
+  renderPokerTable("Cards drawn! Bet +$20 or Check to showdown.", false);
+}
+
+function resolvePokerShowdown(extraBet) {
+  if (extraBet > 0) {
+    if (state.cash < extraBet) {
+      return setGBDialog(`Not enough cash to bet +$${extraBet}.`);
+    }
+    state.cash -= extraBet;
+    state.pot += extraBet * 2;
+  }
+
   const t = TOWNS[state.townId];
-  setSidePanel(
-    t.name.toUpperCase(),
-    `Boss: ${t.bossName}\nRule: ${t.rule}\n\nUse the overworld map on the left to visit doors, signs, NPCs, or the pasture fence.`,
-    "",
-    [
-      { label: "Highway Map ($25)", sec: true, fn: openHighwayMap },
-      { label: "Cow Pie Bingo ($20)", fn: openCowBingo },
-      { label: `Duel ${t.bossName} ($40)`, fn: startBossDuel }
-    ]
-  );
+  const pEval = evaluateHand(state.hand, state.townId);
+  const bEval = evaluateHand(state.bossHand, state.townId);
+
+  let outcome = "";
+  if (pEval.pts >= bEval.pts) {
+    state.cash += state.pot;
+    outcome = `You win $${state.pot} with ${pEval.label}!`;
+    if (state.mode === "boss") {
+      state.badges.add(t.badge);
+      outcome += ` Earned the ${t.badge}!`;
+    }
+  } else {
+    outcome = `${t.bossName} takes the $${state.pot} pot with ${bEval.label}.`;
+  }
+
+  updateHUD();
+  setGBDialog(outcome);
+  renderPokerTable(outcome, true);
 }
 
-// Initialize after all declarations are in scope
 renderOverworld();
-resetPanel();
+showTownLobby();
 </script>
 </body>
 </html>
+
+```
