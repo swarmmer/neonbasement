@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Poker Roadtrip RPG — Town &amp; Table Prototype</title>
+<style>
+  :root {
+    --gb-darkest: #18241d;
+    --gb-dark:    #446854;
+    --gb-light:   #9bc4a8;
+    --gb-bg:      #e4f2d8;
+    --felt:       #153d28;
+    --paper:      #f4ecd8;
+    --gold:       #e3a83b;
+    --crimson:    #b83227;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #121614; color: var(--paper);
+    font-family: 'Courier New', monospace;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 18px; gap: 14px;
+  }
+  .top-hud {
+    width: 100%; max-width: 940px;
+    background: #1c2420; border: 2px solid #3c4d43; border-radius: 8px;
+    padding: 10px 16px; display: flex; flex-wrap: wrap;
+    justify-content: space-between; gap: 10px; font-weight: bold; font-size: 13px;
+  }
+  .gold { color: var(--gold); }
+  .layout {
+    width: 100%; max-width: 940px;
+    display: grid; grid-template-columns: 480px 1fr; gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; justify-items: center; } }
+
+  /* GB OVERWORLD FRAME */
+  .gb-case {
+    background: #88946e; padding: 14px; border-radius: 10px 10px 30px 10px;
+    border: 3px solid #2b3325; box-shadow: 0 10px 24px rgba(0,0,0,0.55);
+    width: 480px; max-width: 100%;
+  }
+  canvas#overworld {
+    display: block; width: 100%; height: auto; aspect-ratio: 160 / 144;
+    image-rendering: pixelated; border: 3px solid var(--gb-darkest);
+    background: var(--gb-bg);
+  }
+  .gb-dialog {
+    margin-top: 8px; min-height: 76px;
+    background: #f5f9ea; color: var(--gb-darkest);
+    border: 3px solid var(--gb-darkest); padding: 9px 12px;
+    font-size: 13px; font-weight: bold; line-height: 1.4;
+    white-space: pre-line;
+  }
+  .gb-help {
+    margin-top: 6px; font-size: 11px; color: #eef3e2; text-align: center;
+  }
+
+  /* TABLE / MINI-GAME / MAP DRAWER */
+  .side-panel {
+    background: radial-gradient(circle at top, #1d4d34, var(--felt));
+    border: 3px solid #385c48; border-radius: 10px;
+    padding: 16px; min-height: 360px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .panel-title {
+    font-size: 15px; font-weight: 900; color: var(--gold);
+    border-bottom: 1px solid rgba(244,236,216,0.2); padding-bottom: 8px; margin-bottom: 10px;
+  }
+  .panel-text {
+    font-size: 13px; line-height: 1.45; white-space: pre-line; margin-bottom: 12px;
+  }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  button.btn {
+    background: var(--gold); color: #161816; border: none; border-radius: 5px;
+    padding: 8px 12px; font-family: inherit; font-weight: 900; font-size: 12px;
+    cursor: pointer;
+  }
+  button.btn:hover { filter: brightness(1.08); }
+  button.btn.sec { background: var(--paper); color: #161816; }
+
+  /* CARDS */
+  .hand-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  .card-el {
+    width: 60px; height: 86px; background: var(--paper); color: #181818;
+    border: 2px solid #181818; border-radius: 6px; padding: 5px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    font-weight: 900; cursor: pointer; user-select: none;
+  }
+  .card-el.red { color: var(--crimson); }
+  .card-el.foil { background: linear-gradient(135deg, #fff6d6, #d7f3f7, #f8def5); }
+  .card-el.sel { transform: translateY(-6px); border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+  .card-el .pip { text-align: center; font-size: 22px; line-height: 1; }
+  .card-el .tag { font-size: 9px; text-align: center; color: #554218; }
+
+  /* BINGO GRID */
+  .bingo-5x5 {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; max-width: 270px;
+  }
+  .bcell {
+    background: #477836; color: #f6f4e8; border: 1px solid #26421d;
+    border-radius: 4px; padding: 7px 3px; font-size: 11px; font-weight: 900;
+    cursor: pointer; text-align: center;
+  }
+  .bcell:hover { background: #5a9445; }
+  .bcell.drop { background: #6e421f; border-color: var(--gold); }
+</style>
+</head>
+<body>
+
+<div class="top-hud">
+  <div id="hud-town">TOWN: Heartland Fairgrounds</div>
+  <div>CASH: <span class="gold" id="hud-cash">$220</span></div>
+  <div>CHARMS: <span class="gold" id="hud-charms">None</span></div>
+  <div>BADGES: <span class="gold" id="hud-badges">0 / 2</span></div>
+</div>
+
+<div class="layout">
+  <div class="gb-case">
+    <canvas id="overworld" width="160" height="144"></canvas>
+    <div class="gb-dialog" id="gb-dialog">Welcome to HEARTLAND FAIRGROUNDS. Walk with WASD/Arrows and press SPACE to talk, read signs, or enter doors.</div>
+    <div class="gb-help">[WASD/Arrows] Move &nbsp;|&nbsp; [SPACE/ENTER] Interact &nbsp;|&nbsp; Walk to North/South edge for Highway Map</div>
+  </div>
+
+  <div class="side-panel" id="side-panel">
+    <div>
+      <div class="panel-title" id="panel-title">ROADTRIP TABLE &amp; EVENT VIEW</div>
+      <div class="panel-text" id="panel-text">Explore the town on the left to trigger Poker Gyms, Cow Pie Bingo, the Card Shop, or Scout clues—or click "Highway Map" below to travel.</div>
+      <div id="panel-custom"></div>
+    </div>
+    <div class="btn-row" id="panel-buttons">
+      <button class="btn sec" onclick="openHighwayMap()">Highway Map ($25 Drive)</button>
+      <button class="btn" onclick="openCowBingo()">Quick Cow Pie Bingo</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TILE = 16;
+const canvas = document.getElementById("overworld");
+const ctx = canvas.getContext("2d");
+
+const PAL = {
+  bg:     "#e6f2d8",
+  light:  "#9cc4a8",
+  mid:    "#4a7664",
+  dark:   "#18241e",
+  pasture:"#c2dfae",
+  cap:    "#dc8c3e"
+};
+
+// 16x14 Pallet-inspired Town Map:
+// T=Tree, .=Dirt Path, H=Roof, W=Wall, D=Door, S=Sign, F=Fence, P=Pasture, ~=River/Water
+const TOWNS = {
+  heartland: {
+    name: "Heartland Fairgrounds",
+    badge: "Harvest Badge",
+    bossName: "Barn Boss Miller",
+    rule: "Rusted Iron: Face cards (J, Q, K) give 0 pip bonus.",
+    clue: "Stablehand tips: 'Miller hates face cards. Pair up low numbers or hit a straight.'",
+    map: [
+      "TTTTTT..TTTTTTTT",
+      "T..............T",
+      "T..HHH....HHH..T",
+      "T..WWW....WWW..T",
+      "T.SWDW...SWDW..T",
+      "T..............T",
+      "T........HHHHH.T",
+      "T..FFFF..WWWWW.T",
+      "T..PPPP..WWDWW.T",
+      "T..PPPP........T",
+      "T........FFFFS.T",
+      "T..~~~~........T",
+      "T..~~~~........T",
+      "TTTT..TTTTTTTTTT"
+    ],
+    doors: {
+      "3,4":  () => openCardShop(),
+      "10,4": () => scoutBoss(),
+      "11,8": () => startBossDuel()
+    },
+    signs: {
+      "2,4":   "SIGN: [Card & Charm Shop] — Buy a Lucky Horseshoe or Foil 7.",
+      "9,4":   "SIGN: [Fairground Saloon] — Step in to scout Barn Boss Miller.",
+      "13,10": "SIGN: [South Pasture] — Cow Pie Bingo! Walk to the fence to bet."
+    },
+    fences: {
+      "4,7": () => openCowBingo(),
+      "5,7": () => openCowBingo(),
+      "6,7": () => openCowBingo()
+    },
+    npcs: [
+      { x: 3, y: 6, msg: "HUSTLER: 'I blew my bankroll trying to bluff Miller with a King-high.'" },
+      { x: 8, y: 11, msg: "BOOKIE: 'Cow Pie Bingo pays 6x on an exact 5x5 square!'" }
+    ]
+  },
+  riverboat: {
+    name: "Riverboat Docks",
+    badge: "Paddlewheel Badge",
+    bossName: "Captain Vance",
+    rule: "High Water: Pairs score double chips.",
+    clue: "Deckhand whispers: 'Vance rides pair chains hard. Watch your pot size.'",
+    map: [
+      "TTTTTT..TTTTTTTT",
+      "T..............T",
+      "T..HHH....HHH..T",
+      "T..WWW....WWW..T",
+      "T.SWDW...SWDW..T",
+      "T..............T",
+      "T........HHHHH.T",
+      "T..FFFF..WWWWW.T",
+      "T..PPPP..WWDWW.T",
+      "T..PPPP........T",
+      "T........FFFFS.T",
+      "T..~~~~~~......T",
+      "T..~~~~~~......T",
+      "TTTT..TTTTTTTTTT"
+    ],
+    doors: {
+      "3,4":  () => openCardShop(),
+      "10,4": () => scoutBoss(),
+      "11,8": () => startBossDuel()
+    },
+    signs: {
+      "2,4":   "SIGN: [Dockside Dealer] — Tune your deck & charms before boarding.",
+      "9,4":   "SIGN: [Stern Lounge] — Talk to the crew for Captain Vance intel.",
+      "13,10": "SIGN: [Levee Pen] — Side bets open at the fence."
+    },
+    fences: {
+      "4,7": () => openCowBingo(),
+      "5,7": () => openCowBingo()
+    },
+    npcs: [
+      { x: 6, y: 5, msg: "RIVER RAT: 'Captain Vance never folds a pair on the riverboat.'" }
+    ]
+  }
+};
+
+const SOLID = new Set(["T", "H", "W", "S", "F", "~"]);
+
+const state = {
+  cash: 220,
+  townId: "heartland",
+  badges: new Set(),
+  charms: [],
+  scouted: {},
+  player: { x: 7, y: 5, dir: "down" },
+  hand: [],
+  selected: new Set()
+};
+
+function setGBDialog(text) {
+  document.getElementById("gb-dialog").textContent = text;
+}
+
+function updateHUD() {
+  const t = TOWNS[state.townId];
+  document.getElementById("hud-town").textContent = `TOWN: ${t.name}`;
+  document.getElementById("hud-cash").textContent = `$${state.cash}`;
+  document.getElementById("hud-charms").textContent = state.charms.length ? state.charms.join(", ") : "None";
+  document.getElementById("hud-badges").textContent = `${state.badges.size} / 2`;
+}
+
+function setSidePanel(title, text, customHTML, buttons) {
+  document.getElementById("panel-title").textContent = title;
+  document.getElementById("panel-text").textContent = text;
+  document.getElementById("panel-custom").innerHTML = customHTML || "";
+  const box = document.getElementById("panel-buttons");
+  box.innerHTML = "";
+  (buttons || []).forEach(b => {
+    const btn = document.createElement("button");
+    btn.className = `btn ${b.sec ? "sec" : ""}`;
+    btn.textContent = b.label;
+    btn.onclick = b.fn;
+    box.appendChild(btn);
+  });
+}
+
+function drawTile(x, y, ch) {
+  const px = x * TILE, py = y * TILE;
+  ctx.fillStyle = PAL.bg;
+  ctx.fillRect(px, py, TILE, TILE);
+
+  if (ch === "T") {
+    ctx.fillStyle = PAL.mid;
+    ctx.fillRect(px + 2, py + 2, 12, 12);
+    ctx.fillStyle = PAL.light;
+    ctx.fillRect(px + 3, py + 2, 10, 7);
+    ctx.strokeStyle = PAL.dark;
+    ctx.strokeRect(px + 2.5, py + 1.5, 11, 12);
+  } else if (ch === "H") {
+    ctx.fillStyle = PAL.light;
+    ctx.fillRect(px, py + 2, TILE, TILE - 2);
+    ctx.fillStyle = PAL.mid;
+    ctx.fillRect(px, py + 12, TILE, 4);
+    ctx.fillStyle = PAL.dark;
+    ctx.fillRect(px, py + 2, TILE, 2);
+  } else if (ch === "W") {
+    ctx.fillStyle = "#f4f8ee";
+    ctx.fillRect(px, py, TILE, TILE);
+    ctx.strokeStyle = PAL.dark;
+    ctx.strokeRect(px + 0.5, py + 0.5, TILE - 1, TILE - 1);
+    ctx.fillStyle = PAL.mid;
+    ctx.fillRect(px + 3, py + 4, 4, 4);
+    ctx.fillRect(px + 9, py + 4, 4, 4);
+  } else if (ch === "D") {
+    ctx.fillStyle = "#f4f8ee";
+    ctx.fillRect(px, py, TILE, TILE);
+    ctx.fillStyle = PAL.dark;
+    ctx.fillRect(px + 4, py + 3, 8, 13);
+    ctx.fillStyle = PAL.light;
+    ctx.fillRect(px + 5, py + 4, 6, 11);
+  } else if (ch === "S") {
+    ctx.fillStyle = PAL.dark;
+    ctx.fillRect(px + 7, py + 9, 2, 6);
+    ctx.fillStyle = PAL.light;
+    ctx.fillRect(px + 3, py + 3, 10, 7);
+    ctx.strokeStyle = PAL.dark;
+    ctx.strokeRect(px + 3.5, py + 3.5, 9, 6);
+  } else if (ch === "F") {
+    ctx.fillStyle = PAL.dark;
+    ctx.fillRect(px + 2, py + 4, 3, 10);
+    ctx.fillRect(px + 11, py + 4, 3, 10);
+    ctx.fillStyle = PAL.mid;
+    ctx.fillRect(px + 1, py + 6, 14, 2);
+  } else if (ch === "P") {
+    ctx.fillStyle = PAL.pasture;
+    ctx.fillRect(px, py, TILE, TILE);
+    ctx.fillStyle = PAL.mid;
+    ctx.fillRect(px + 3, py + 4, 2, 3);
+    ctx.fillRect(px + 10, py + 10, 2, 3);
+  } else if (ch === "~") {
+    ctx.fillStyle = PAL.light;
+    ctx.fillRect(px, py, TILE, TILE);
+    ctx.fillStyle = PAL.mid;
+    ctx.fillRect(px + 2, py + 4, 5, 2);
+    ctx.fillRect(px + 9, py + 11, 5, 2);
+  }
